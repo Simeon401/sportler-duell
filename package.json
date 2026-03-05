@@ -32,7 +32,7 @@
     },
     "publish": {
       "provider": "github",
-      "owner":    "DEIN_GITHUB_USERNAME",
+      "owner":    "Simeon401",
       "repo":     "sportler-duell"
     }
   },
