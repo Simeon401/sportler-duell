@@ -1,13 +1,12 @@
 name: Build & Release
 
 on:
-  push:
-    tags:
-      - 'v*'   # Startet nur wenn du einen Tag wie "v1.0.1" erstellst
+  release:
+    types: [created]
 
 jobs:
   build:
-    runs-on: windows-latest   # Baut auf einem echten Windows-Server
+    runs-on: windows-latest
 
     steps:
       - name: Code herunterladen
@@ -21,7 +20,7 @@ jobs:
       - name: Abhängigkeiten installieren
         run: npm install
 
-      - name: .exe bauen und auf GitHub hochladen
+      - name: .exe bauen und hochladen
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: npm run release
