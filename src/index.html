@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>⚡ Sportler-Duell</title>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- ════════════════════════════════════════════
+     PROFIL-BAR (oben auf allen Screens)
+════════════════════════════════════════════ -->
+<div id="profile-bar" class="profile-bar"></div>
+
+<!-- ════════════════════════════════════════════
+     PROFIL-MODAL
+════════════════════════════════════════════ -->
+<div id="profile-modal" class="modal-backdrop" style="display:none">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeProfileModal()">✕</button>
+
+    <!-- Tabs -->
+    <div class="ptabs" id="ptabs-auth">
+      <button class="ptab active" id="ptab-login"    onclick="showProfileTab('login')">Anmelden</button>
+      <button class="ptab"        id="ptab-register" onclick="showProfileTab('register')">Registrieren</button>
+      <button class="ptab"        id="ptab-reset"    onclick="showProfileTab('reset')">Passwort</button>
+    </div>
+    <div class="ptabs" id="ptabs-profile" style="display:none">
+      <button class="ptab active" id="ptab-info" onclick="showProfileTab('info')">Mein Profil</button>
+    </div>
+
+    <div id="auth-error" style="display:none;background:#2a0010;border:1px solid var(--accent);border-radius:8px;padding:9px 13px;font-size:.8rem;color:#ff8090;margin-bottom:10px"></div>
+
+    <!-- LOGIN -->
+    <div class="ptab-content" id="pcontent-login">
+      <label for="login-email">E-Mail</label>
+      <input id="login-email" type="email" placeholder="name@example.com" autocomplete="email"/>
+      <label for="login-password">Passwort</label>
+      <input id="login-password" type="password" placeholder="••••••" autocomplete="current-password"/>
+      <button id="login-btn" class="btn btn-primary" onclick="loginUser()">🔐 Anmelden</button>
+      <button class="btn btn-outline" style="margin-top:6px" onclick="showProfileTab('register')">Noch kein Konto? Registrieren →</button>
+    </div>
+
+    <!-- PASSWORT ZURÜCKSETZEN -->
+    <div class="ptab-content" id="pcontent-reset" style="display:none">
+      <div id="reset-form">
+        <div style="font-size:.85rem;color:var(--muted);margin-bottom:12px;line-height:1.5">
+          Gib deine E-Mail ein. Du erhältst einen Link zum Zurücksetzen deines Passworts.
+        </div>
+        <label for="reset-email">E-Mail</label>
+        <input id="reset-email" type="email" placeholder="name@example.com"/>
+        <button id="reset-btn" class="btn btn-primary" onclick="sendPasswordReset()">📧 Email senden</button>
+        <button class="btn btn-outline" style="margin-top:6px" onclick="showProfileTab('login')">← Zurück</button>
+      </div>
+      <div id="reset-sent" style="display:none;background:#0a1f0a;border:1px solid var(--green);border-radius:10px;padding:16px;text-align:center">
+        <div style="font-size:1.4rem">📬</div>
+        <div style="font-weight:700;margin-top:8px">Email gesendet!</div>
+        <div style="font-size:.8rem;color:var(--muted);margin-top:6px">Prüfe deinen Posteingang und folge dem Link.</div>
+        <button class="btn btn-outline" style="margin-top:12px" onclick="showProfileTab('login')">← Zurück zum Login</button>
+      </div>
+    </div>
+
+    <!-- REGISTRIEREN -->
+    <div class="ptab-content" id="pcontent-register" style="display:none">
+      <label for="reg-username">Benutzername</label>
+      <input id="reg-username" placeholder="z.B. SportlerKing99" maxlength="20"/>
+      <label for="reg-email">E-Mail</label>
+      <input id="reg-email" type="email" placeholder="name@example.com" autocomplete="email"/>
+      <label for="reg-password">Passwort</label>
+      <input id="reg-password" type="password" placeholder="Mind. 6 Zeichen" autocomplete="new-password"/>
+      <button id="reg-btn" class="btn btn-green" onclick="registerUser()">✨ Konto erstellen</button>
+      <button class="btn btn-outline" style="margin-top:6px" onclick="showProfileTab('login')">← Zurück zum Anmelden</button>
+    </div>
+
+    <!-- PROFIL INFO -->
+    <div class="ptab-content" id="pcontent-info" style="display:none">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
+        <div class="profile-avatar-lg" id="prof-avatar-big">?</div>
+        <div>
+          <div style="font-weight:900;font-size:1.15rem" id="prof-name-display">–</div>
+          <div style="font-size:.78rem;color:var(--muted)" id="prof-email-display">–</div>
+          <div style="display:flex;align-items:center;gap:5px;margin-top:4px">
+            <div class="online-dot"></div>
+            <span style="font-size:.74rem;color:var(--green)">Online</span>
+          </div>
+        </div>
+      </div>
+
+      <label for="avatar-picker">Profilbild wählen</label>
+      <div id="avatar-picker" class="avatar-picker-grid"></div>
+
+      <label style="margin-top:14px">Benutzername ändern <span style="color:var(--muted)">(max. 1× pro Stunde)</span></label>
+      <div style="display:flex;gap:7px">
+        <input id="prof-username-input" placeholder="Neuer Benutzername" maxlength="20" style="flex:1"/>
+        <button id="change-username-btn" class="btn btn-sm btn-primary" style="width:auto;margin:0" onclick="changeUsername()">Ändern</button>
+      </div>
+
+      <button class="btn btn-outline" style="margin-top:14px;color:var(--accent);border-color:var(--accent)" onclick="logoutUser()">🚪 Abmelden</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     FREUNDE-MODAL
+════════════════════════════════════════════ -->
+<div id="friends-modal" class="modal-backdrop" style="display:none">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeFriendsModal()">✕</button>
+    <div style="font-weight:900;font-size:1.1rem;margin-bottom:14px">👥 Freunde</div>
+
+    <!-- Suche -->
+    <div style="display:flex;gap:7px;margin-bottom:12px">
+      <input id="friend-search-input" placeholder="Benutzername suchen…" maxlength="20"
+        style="flex:1" onkeydown="if(event.key==='Enter')searchFriend()"/>
+      <button class="btn btn-sm btn-primary" style="width:auto;margin:0" onclick="searchFriend()">Suchen</button>
+    </div>
+    <div id="friend-search-result"></div>
+
+    <!-- Freundesliste -->
+    <div id="friends-body" style="margin-top:8px;max-height:360px;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     HOME
+════════════════════════════════════════════ -->
+<div id="screen-home" class="screen active">
+  <div class="logo">⚡ Sportler-Duell</div>
+  <div class="logo-sub">2–5 Spieler · KI-gestützt · Echtzeit</div>
+  <div class="card">
+    <div class="card-title">🎮 Neues Spiel erstellen</div>
+    <label for="create-name">Dein Name</label>
+    <input id="create-name" placeholder="z.B. Max" maxlength="20"/>
+    <label for="create-rounds">Anzahl Runden</label>
+    <select id="create-rounds" onchange="validateRosterRounds()">
+      <option value="3">3 Runden</option>
+      <option value="5" selected>5 Runden</option>
+      <option value="7">7 Runden</option>
+      <option value="10">10 Runden</option>
+    </select>
+    <label for="create-roster">Sportler pro Spieler (Roster)</label>
+    <select id="create-roster" onchange="validateRosterRounds()">
+      <option value="1">1 Sportler (kein Roster)</option>
+      <option value="2">2 Sportler</option>
+      <option value="3" selected>3 Sportler</option>
+      <option value="4">4 Sportler</option>
+      <option value="5">5 Sportler</option>
+    </select>
+    <div id="roster-warning" style="display:none;background:#2a1000;border:1px solid #664400;border-radius:8px;padding:9px 12px;font-size:.78rem;color:#ffaa55;margin-top:6px"></div>
+    <label for="create-minp">Min. Spieler zum Starten</label>
+    <select id="create-minp">
+      <option value="2" selected>2 Spieler</option>
+      <option value="3">3 Spieler</option>
+      <option value="4">4 Spieler</option>
+      <option value="5">5 Spieler</option>
+    </select>
+    <button class="btn btn-primary" onclick="createGame()">✨ Spiel erstellen</button>
+  </div>
+  <div class="card">
+    <div class="card-title">🔗 Spiel beitreten</div>
+    <label for="join-name">Dein Name</label>
+    <input id="join-name" placeholder="z.B. Lisa" maxlength="20"/>
+    <label for="join-code">Spielcode (6 Zeichen)</label>
+    <input id="join-code" placeholder="ABC123" maxlength="6"
+      style="text-transform:uppercase;letter-spacing:.2em;font-size:1.1rem;font-weight:700"
+      oninput="this.value=this.value.toUpperCase()"/>
+    <button class="btn btn-secondary" onclick="joinGame()">🎯 Beitreten</button>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="screen-lobby" class="screen">
+  <div style="width:100%;max-width:460px">
+    <div class="logo" style="font-size:2rem">⚡ Sportler-Duell</div>
+    <div class="logo-sub">Lobby</div>
+    <div class="card">
+      <div class="card-title">🎟️ Spielcode teilen</div>
+      <div class="code-display" id="lobby-code">------</div>
+      <div class="code-hint">Diesen Code an alle Mitspieler schicken!</div>
+    </div>
+    <div class="card">
+      <div class="card-title">👥 Spieler <span id="lobby-count" style="color:var(--muted);font-weight:400"></span></div>
+      <div class="player-list" id="player-list"></div>
+    </div>
+    <div class="card">
+      <div class="info-row"><span>Runden:</span><span class="info-val" id="lob-rounds">5</span></div>
+      <div class="info-row"><span>Sportler pro Spieler:</span><span class="info-val" id="lob-roster">3</span></div>
+      <div class="info-row"><span>Min. Spieler:</span><span class="info-val" id="lob-minp">2</span></div>
+      <div class="info-row"><span>Status:</span><span class="info-val" id="lob-status">Warte...</span></div>
+    </div>
+    <button id="start-btn" class="btn btn-green" onclick="startGame()" style="display:none">🚀 Spiel starten!</button>
+    <button class="btn btn-outline" onclick="leaveGame()" style="margin-top:8px">← Verlassen</button>
+  </div>
+</div>
+
+<!-- ROSTER BUILDING -->
+<div id="screen-roster" class="screen">
+  <div style="width:100%;max-width:480px">
+    <div class="logo" style="font-size:1.7rem">📋 Dein Roster</div>
+    <div class="logo-sub" id="roster-sub">Wähle deine Sportler vor dem Spiel</div>
+    <div class="card">
+      <div class="card-title">🏆 Dein Team <span id="roster-count" style="color:var(--muted);font-weight:400"></span></div>
+      <div id="roster-list"></div>
+    </div>
+    <div class="card" id="roster-search-card">
+      <div class="card-title">🔍 Sportler suchen</div>
+      <div class="search-row">
+        <input id="ath-search" placeholder="Name eingeben..." onkeydown="if(event.key==='Enter')searchAth()" oninput="onSearchInput()"/>
+        <button class="btn btn-primary btn-sm" onclick="searchAth()">
+          <span id="s-spin" style="display:none" class="spinner"></span>
+          <span id="s-txt">Suchen</span>
+        </button>
+      </div>
+      <div id="search-res"></div>
+    </div>
+    <div class="card" id="roster-sugg-card">
+      <div class="card-title">💡 Vorschläge</div>
+      <div id="sugg-grid" class="two-col"></div>
+    </div>
+    <button id="roster-confirm-btn" class="btn btn-green" onclick="confirmRoster()" style="display:none">✅ Roster bestätigen</button>
+    <div class="status-bar"><div class="pulse"></div><span id="roster-status">Wähle deine Sportler...</span></div>
+  </div>
+</div>
+
+<!-- SELECT ATHLETE -->
+<div id="screen-select" class="screen">
+  <div style="width:100%;max-width:480px">
+    <div class="logo" style="font-size:1.7rem">⚡ Sportler einsetzen</div>
+    <div class="logo-sub" id="sel-sub">Runde ?</div>
+
+    <div id="sel-sport-banner" style="display:none;background:linear-gradient(135deg,#0d0d1f,#0a1628);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:12px;width:100%">
+      <img id="sel-sport-img" src="" alt="" style="display:none;width:100%;height:140px;object-fit:cover;opacity:.85">
+      <div style="padding:14px 16px;text-align:center">
+        <div style="font-size:2.2rem;display:block" id="sel-sport-emo">🏅</div>
+        <div style="font-size:1.25rem;font-weight:900;color:var(--gold)" id="sel-sport-name"></div>
+        <div style="font-size:.77rem;color:#aaa;margin-top:5px;line-height:1.5" id="sel-sport-desc"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">👇 Dein Roster – wen schickst du rein?</div>
+      <div id="roster-pick-grid"></div>
+    </div>
+
+    <div id="prev-card" class="card" style="display:none">
+      <div class="card-title" style="color:var(--gold)">✅ Ausgewählt</div>
+      <div id="prev-img-wrap" class="ath-img-wrap" style="margin:8px auto"></div>
+      <div style="font-weight:700;margin-top:8px;font-size:1rem" id="prev-name"></div>
+      <div style="font-size:.8rem;color:var(--accent)" id="prev-sport"></div>
+    </div>
+
+    <button id="confirm-btn" class="btn btn-green" onclick="confirmAth()" style="display:none">✅ Einsetzen &amp; Bereit</button>
+    <div class="status-bar"><div class="pulse"></div><span id="sel-status">Wähle deinen Sportler...</span></div>
+  </div>
+</div>
+
+<!-- ROUND -->
+<div id="screen-round" class="screen">
+  <div style="width:100%;max-width:680px;padding-bottom:80px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;flex-wrap:wrap;gap:7px">
+      <span class="round-badge" id="round-lbl">Runde 1</span>
+      <div class="score-row" id="score-row"></div>
+    </div>
+    <div class="sport-banner">
+      <img id="r-sport-img" src="" alt="" style="display:none;width:100%;height:150px;object-fit:cover;border-radius:10px;margin-bottom:8px;opacity:.88">
+      <div class="sport-emo" id="r-semo">⚽</div>
+      <div class="sport-big" id="r-sname">Lädt...</div>
+      <div style="font-size:.77rem;color:#aaa;margin-top:5px;line-height:1.5" id="r-sport-desc"></div>
+    </div>
+    <div class="status-bar" id="r-sbar">
+      <div class="pulse"></div>
+      <span id="r-stxt" class="dots">KI bewertet</span>
+    </div>
+    <div class="battle-grid" id="battle-grid"></div>
+    <div class="result-box" id="result-box" style="display:none">
+      <div style="font-size:.98rem;font-weight:700;margin-bottom:8px;color:var(--accent)">🤖 KI-Entscheidung</div>
+      <div id="result-txt" style="font-size:.9rem;line-height:1.65;color:#ccc"></div>
+    </div>
+    <button id="next-btn" class="btn btn-primary" onclick="nextRound()" style="display:none">➡️ Nächste Runde</button>
+    <button id="final-btn" class="btn btn-green" onclick="renderFinal()" style="display:none">🏆 Endstand anzeigen</button>
+  </div>
+</div>
+
+<!-- FINAL -->
+<div id="screen-final" class="screen">
+  <div style="width:100%;max-width:480px">
+    <div class="logo">🏆 Endstand</div>
+    <div class="logo-sub" id="winner-line"></div>
+    <div class="podium" id="podium"></div>
+    <div class="card">
+      <div class="card-title">📊 Rundenhistorie</div>
+      <div id="round-hist"></div>
+    </div>
+    <button class="btn btn-primary" onclick="goHome()">🏠 Neues Spiel</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+<script src="profile.js"></script>
+</body>
+</html>
