@@ -1,0 +1,46 @@
+{
+  "name": "sportler-duell",
+  "version": "1.0.0",
+  "description": "⚡ Sportler-Duell – KI-gestütztes Multiplayer Sportspiel",
+  "main": "main.js",
+  "scripts": {
+    "start":  "electron .",
+    "build":  "electron-builder --win --publish never",
+    "release": "electron-builder --win --publish always"
+  },
+  "build": {
+    "appId": "com.sportlerduell.app",
+    "productName": "Sportler-Duell",
+    "copyright": "2025 Sportler-Duell",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "src/**/*",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner":    "DEIN_GITHUB_USERNAME",
+      "repo":     "sportler-duell"
+    }
+  },
+  "devDependencies": {
+    "electron":         "^28.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.1.0"
+  }
+}
